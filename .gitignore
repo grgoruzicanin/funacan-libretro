@@ -1,0 +1,55 @@
+# Build outputs
+dist/
+build/
+*.o
+*.a
+*.so
+*.dll
+*.dylib
+*.bc
+*.wasm
+libs/
+obj/
+
+# Test-only tool binaries (sources have .cpp)
+tools/perf/diff
+tools/perf/bench
+tools/perf/ppu_fuzz
+tools/perf/apu_fuzz
+tools/perf/m6502_fuzz
+tools/perf/capture
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Private user-supplied resources
+/system/
+/bios/
+/roms/
+
+# User-supplied ROMs, BIOS dumps and archives (never commit)
+*.bin
+*.rom
+*.dat
+08007.1
+*.zip
+*.7z
+*.7z.*
+
+# Local test output
+*.ppm
+*.png
+!/docs/image/retropad/retro_*.png
+*.wav
+*.avi
+*.mkv
+*.srm
+*.log
+
+# Frontend save states
+*.state*
+
+# Editor/OS noise
+.DS_Store
+*.swp

@@ -1,0 +1,230 @@
+name: build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]*']
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source:
+    name: Package corresponding source
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify vendored dependencies
+        run: |
+          for dir in \
+            deps/musashi \
+            deps/softfloat \
+            deps/libretro \
+            docs/image/retropad
+          do
+            (cd "$dir" && sha256sum -c SHA256SUMS)
+          done
+      - name: Create and verify source archive
+        id: package
+        run: |
+          version=ci
+          version_args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            version_args=(--release-tag "$GITHUB_REF_NAME")
+          fi
+          python3 tools/validate_info.py "${version_args[@]}"
+          make dist-source VERSION="$version"
+          python3 tools/check_release.py dist
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funacan-source
+          path: dist/*-src.tar.gz
+          if-no-files-found: error
+
+  build:
+    name: ${{ matrix.platform }} ${{ matrix.arch }}
+    needs: source
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux, arch: x86_64, runner: ubuntu-24.04, core: funacan_libretro.so}
+          - {platform: linux, arch: i686, runner: ubuntu-24.04, core: funacan_libretro.so}
+          - {platform: linux, arch: aarch64, runner: ubuntu-24.04, core: funacan_libretro.so}
+          - {platform: windows, arch: x86_64, runner: ubuntu-24.04, core: funacan_libretro.dll}
+          - {platform: windows, arch: i686, runner: ubuntu-24.04, core: funacan_libretro.dll}
+          - {platform: macos, arch: x86_64, runner: macos-15-intel, core: funacan_libretro.dylib}
+          - {platform: macos, arch: arm64, runner: macos-15, core: funacan_libretro.dylib}
+          - {platform: android, arch: arm64-v8a, runner: ubuntu-24.04, core: libs/arm64-v8a/libfunacan_libretro.so}
+          - {platform: android, arch: armeabi-v7a, runner: ubuntu-24.04, core: libs/armeabi-v7a/libfunacan_libretro.so}
+          - {platform: android, arch: x86_64, runner: ubuntu-24.04, core: libs/x86_64/libfunacan_libretro.so}
+          - {platform: android, arch: x86, runner: ubuntu-24.04, core: libs/x86/libfunacan_libretro.so}
+          - {platform: ios, arch: arm64, runner: macos-15, core: funacan_libretro_ios.dylib}
+          - {platform: tvos, arch: arm64, runner: macos-15, core: funacan_libretro_tvos.dylib}
+          - {platform: web, arch: wasm32, runner: ubuntu-24.04, core: build/emscripten-wasm/funacan_libretro.wasm}
+    env:
+      ARCH: ${{ matrix.arch }}
+      CORE: ${{ matrix.core }}
+      PLATFORM: ${{ matrix.platform }}
+      VERSION: ${{ needs.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and test Linux
+        if: matrix.platform == 'linux'
+        run: |
+          args=()
+          runner=()
+          case "$ARCH" in
+            i686)
+              sudo apt-get update
+              sudo apt-get install -y gcc-i686-linux-gnu g++-i686-linux-gnu qemu-user
+              args=('CC=i686-linux-gnu-gcc -march=i686' 'CXX=i686-linux-gnu-g++ -march=i686')
+              runner=('TEST_RUNNER=qemu-i386 -L /usr/i686-linux-gnu')
+              ;;
+            aarch64)
+              sudo apt-get update
+              sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user
+              args=(CC=aarch64-linux-gnu-gcc CXX=aarch64-linux-gnu-g++)
+              runner=('TEST_RUNNER=qemu-aarch64 -L /usr/aarch64-linux-gnu')
+              ;;
+          esac
+          make -j"$(nproc)" platform=unix "${args[@]}"
+          make -j"$(nproc)" platform=unix "${args[@]}" "${runner[@]}" test
+      - name: Metadata, tool and reproducibility checks
+        if: matrix.platform == 'linux' && matrix.arch == 'x86_64'
+        run: |
+          python3 tools/validate_info.py --core "$CORE"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python3 -m pip install --quiet numpy pillow
+          make test-tools
+          sha256sum "$CORE" > "$RUNNER_TEMP/core.sha256"
+          make clean
+          make -j"$(nproc)"
+          sha256sum -c "$RUNNER_TEMP/core.sha256"
+
+      - name: Build Windows
+        if: matrix.platform == 'windows'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y "g++-mingw-w64-$ARCH"
+          make -j"$(nproc)" platform=win CC="$ARCH-w64-mingw32-gcc" CXX="$ARCH-w64-mingw32-g++"
+
+      - name: Build and test macOS
+        if: matrix.platform == 'macos'
+        run: |
+          make -j"$(sysctl -n hw.ncpu)" platform=osx APPLE_ARCH="$ARCH"
+          test "$(lipo -archs "$CORE")" = "$ARCH"
+          make -j"$(sysctl -n hw.ncpu)" platform=osx APPLE_ARCH="$ARCH" test
+      - name: Build Apple device core
+        if: matrix.platform == 'ios' || matrix.platform == 'tvos'
+        run: |
+          make -j"$(sysctl -n hw.ncpu)" platform="$PLATFORM-arm64"
+          test "$(lipo -archs "$CORE")" = "$ARCH"
+          case "$PLATFORM" in
+            ios) mach_platform='platform[[:space:]]+IOS|cmd[[:space:]]+LC_VERSION_MIN_IPHONEOS' ;;
+            tvos) mach_platform='platform[[:space:]]+TVOS|cmd[[:space:]]+LC_VERSION_MIN_TVOS' ;;
+          esac
+          vtool -show-build "$CORE" | grep -E "^[[:space:]]*($mach_platform)[[:space:]]*$"
+
+      - name: Build Android
+        if: matrix.platform == 'android'
+        run: |
+          ndk_version=27.2.12479018 # r27c
+          sdkmanager "ndk;$ndk_version"
+          ndk="$ANDROID_HOME/ndk/$ndk_version"
+          "$ndk/ndk-build" -C jni -j"$(nproc)" APP_ABI="$ARCH"
+          case "$ARCH" in
+            arm64-v8a|x86_64)
+              python3 tools/check_android_alignment.py \
+                --readelf "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" "$CORE"
+              ;;
+          esac
+
+      - name: Build and smoke-test WebAssembly
+        if: matrix.platform == 'web'
+        run: |
+          sdk="$RUNNER_TEMP/emsdk"
+          git clone --depth 1 --branch 3.1.69 https://github.com/emscripten-core/emsdk.git "$sdk"
+          "$sdk/emsdk" install 3.1.69
+          "$sdk/emsdk" activate 3.1.69
+          source "$sdk/emsdk_env.sh"
+
+          make -j"$(nproc)" platform=emscripten-wasm TARGET="$CORE"
+          emcc -fPIC -Ideps/libretro -c tests/test_web.c -o build/ci-web-pic.o
+          em++ -O2 -sMAIN_MODULE=2 build/ci-web-pic.o "$CORE" -o build/emscripten-wasm/smoke.cjs
+          node build/emscripten-wasm/smoke.cjs
+
+          # Also exercise the static archive handed off to RetroArch on Libretro CI.
+          emmake make -j"$(nproc)" platform=emscripten
+          cp funacan_libretro_emscripten.bc build/libretro_emscripten.a
+          emcc -Ideps/libretro -c tests/test_web.c -o build/ci-web.o
+          emcc -O2 build/ci-web.o build/libretro_emscripten.a -o build/ci-web-static.cjs
+          node build/ci-web-static.cjs
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: funacan-source
+          path: dist
+      - name: Package and verify core with corresponding source
+        run: |
+          python3 tools/package_release.py --version "$VERSION" --reuse-source \
+            --core "$CORE" --platform "$PLATFORM" --arch "$ARCH"
+          python3 tools/check_release.py dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funacan-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/funacan-libretro-${{ needs.source.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [source, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: funacan-*
+          path: dist
+          merge-multiple: true
+      - name: Verify and publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          export LC_ALL=C
+          shopt -s nullglob
+          archives=(dist/funacan-libretro-"$VERSION"-*.tar.gz)
+          # 14 platform/architecture packages plus the standalone source archive.
+          test "${#archives[@]}" -eq 15
+          test -f "dist/funacan-libretro-$VERSION-src.tar.gz"
+          python3 tools/check_release.py dist
+          # Record asset basenames so the manifest works in any download directory.
+          (cd dist && sha256sum -- "${archives[@]#dist/}" > SHA256SUMS)
+          args=()
+          if [[ "${VERSION%%+*}" == *-* ]]; then
+            args=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${archives[@]}" dist/SHA256SUMS \
+            --verify-tag --generate-notes "${args[@]}"

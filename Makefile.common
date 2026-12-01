@@ -1,0 +1,36 @@
+# funacan - shared source list for the libretro builds
+CORE_DIR ?= .
+
+MUSASHI_SRCS := \
+	deps/musashi/m68kcpu.c \
+	deps/musashi/m68kops.c
+
+CORE_SRCS := \
+	src/machine.cpp \
+	src/bus/bus.cpp \
+	src/video/ppu.cpp \
+	src/sound/apu.cpp \
+	src/sound/apu_mixer.cpp \
+	src/libretro/libretro.cpp
+
+CORE_DEFINES := \
+	-DM68K_EMULATE_010=M68K_OPT_OFF \
+	-DM68K_EMULATE_EC020=M68K_OPT_OFF \
+	-DM68K_EMULATE_020=M68K_OPT_OFF \
+	-DM68K_EMULATE_030=M68K_OPT_OFF \
+	-DM68K_EMULATE_040=M68K_OPT_OFF \
+	-DM68K_EMULATE_INT_ACK=M68K_OPT_ON \
+	-DM68K_EMULATE_ADDRESS_ERROR=M68K_OPT_ON \
+	-DM68K_EMULATE_TRACE=M68K_OPT_ON \
+	-DM68K_EMULATE_PREFETCH=M68K_OPT_ON \
+	-DM68K_68000_BUS_TIMING=M68K_OPT_ON \
+	-DCORE_VERSION=\"1.0.0\"
+
+# Musashi's context still uses the extFloat80_t register type; no SoftFloat
+# object code is required by the 68000 core.
+CORE_INCLUDES := \
+	-I$(CORE_DIR)/src \
+	-I$(CORE_DIR)/deps/musashi \
+	-I$(CORE_DIR)/deps/libretro \
+	-I$(CORE_DIR)/deps/softfloat \
+	-I$(CORE_DIR)/deps/softfloat/source/include

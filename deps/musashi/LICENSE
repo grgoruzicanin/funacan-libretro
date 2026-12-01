@@ -1,0 +1,39 @@
+Musashi (MIT)
+
+A portable Motorola M680x0 processor emulation engine.
+
+Copyright Karl Stenerud. All rights reserved.
+Copyright (C) 2026 Funacan contributors (local modifications as specified below).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+Local modifications and removals
+
+The funacan tree applies the Super A'Can 68000 bus-timing integration.
+The historical FPU and PMMU implementations and the previous internal
+SoftFloat copy are excluded. See `PROVENANCE.md` for the exact upstream
+base commit, local edits and rationale for the removals.
+
+Funacan contributors license their contributions in `m68kmake.c`,
+`m68kops.c`, `m68kops.h`, `MODIFICATIONS.md` and `PROVENANCE.md` under the
+MIT terms above. This grant covers Funacan's timing code and data from
+`m68k_in.c` as incorporated into the generated opcode files. Other
+Funacan-authored changes, including in the template source itself, remain
+under GPL-3.0-or-later. Upstream Musashi code retains its MIT license.
