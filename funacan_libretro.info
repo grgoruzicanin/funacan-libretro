@@ -5,7 +5,7 @@ supported_extensions = "bin|rom"
 corename = "Funacan"
 license = "GPLv3"
 categories = "Emulator"
-display_version = "1.0.0"
+display_version = "1.0.1"
 
 # Hardware Information
 manufacturer = "Funtech"
