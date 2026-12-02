@@ -57,6 +57,8 @@ for the clock evidence and remaining assumptions.
 - Battery-backed cartridge SRAM, exposed as RetroArch's save RAM for
   cartridges that use it.
 - Deterministic, versioned save states with ROM fingerprint and CRC32.
+- Rewind verified in RetroArch. Netplay is expected to work with the same
+  deterministic save states, but a multiplayer session has not been tested.
 - Two serial controller ports, with firmware-populated shared-RAM polling.
 - NTSC timing; 256- and 320-pixel modes; hardware overscan crop.
 

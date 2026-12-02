@@ -71,8 +71,8 @@ Frontend-level settings or features that the Funacan core respects:
 | Restart | ✔ |
 | Saves (battery SRAM) | ✔ |
 | States | ✔ |
-| Rewind | - |
-| Netplay | Untested |
+| Rewind | ✔ |
+| Netplay | Expected to work |
 | Core Options | ✔ |
 | RetroAchievements | ✕ |
 | RetroArch Cheats | ✕ |
@@ -92,9 +92,10 @@ Frontend-level settings or features that the Funacan core respects:
 | Crop Overscan | ✔ (core option) |
 | LEDs | ✕ |
 
-Save states are deterministic and fixed-size, which is what rewind requires;
-the RetroArch rewind UI itself was not exercised end-to-end. Netplay has not
-been tested and is not advertised.
+Rewind was tested and confirmed working in RetroArch. Netplay is expected
+to work because the core provides the deterministic, fixed-size save states
+needed for rollback, but a multiplayer session has not been tested. Save
+states are host-endian, so peers must use the same byte order.
 
 ## Directories
 

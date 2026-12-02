@@ -578,9 +578,10 @@ sound RAM as saved, while a fresh reset uses the corrected preload.
   RetroArch 1.22.2 read the `.info` through `libretro_info_path`, wrote a
   32 KiB `.srm` and a 297,360-byte auto-state with two-frame runahead, and
   initialized a 20 MB rewind buffer and completed a rewind-enabled run
-  without state errors. Injected rewind/save/load key presses did not produce
-  a logged state reload, so the rewind UI path is not claimed as verified;
-  the deterministic round trips above cover the underlying serialization.
+  without state errors. Follow-up testing confirmed that rewind works
+  end-to-end in RetroArch. The deterministic save-state round trips above
+  also exercise the serialization that rollback netplay relies on, so
+  netplay is expected to work, but no multiplayer session has been tested.
 - Native and word-swapped dumps produce identical video/audio and
   fingerprints; split/combined Super Dragon Force images interoperate.
 
@@ -684,9 +685,8 @@ The test set covers all twelve known titles, the BIOS boot, attract/title
 sequences, menus, representative gameplay, audio, save/load and repeated
 determinism runs. The Moon Lake comparison is a real hardware recording; the
 MAME/FPGA sources are behavioral references, not hardware specifications.
-Short runtime runs do not establish complete compatibility; long playthroughs,
-endings, netplay, broader rewind/runahead coverage, and the platform and
-peripheral tests listed below remain unverified.
+Short runtime runs do not establish complete compatibility. See the list
+below for coverage gaps.
 
 ## Comparison-tool tests
 
@@ -704,7 +704,8 @@ need a ROM.
 - Android, iOS/iPadOS and tvOS device runtime; macOS frontend runtime.
 - Web runtime in a browser; CI smoke tests run under Node.
 - Low-end phone/handheld performance and thermal behaviour.
-- Netplay and frontend rewind/runahead across the whole retail library.
+- End-to-end netplay sessions.
+- Frontend rewind and runahead across the whole retail library.
 - PAL, interlace, light gun, multitap or expansion-port devices.
 - Analogue composite/S-Video encoder behaviour.
 
