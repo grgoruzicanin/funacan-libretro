@@ -134,6 +134,7 @@ private:
         uint8_t pen[2] = {0, 0};
         uint8_t priority[2] = {0, 0};
         bool active[2] = {false, false};
+        bool additive[2] = {false, false};
     };
 
     struct SpriteDesc {

@@ -920,6 +920,7 @@ void PPU::render_windows(int line) {
 
         win_line_.pen[w] = static_cast<uint8_t>(ctrl[w] & 0xFF);
         win_line_.priority[w] = static_cast<uint8_t>((ctrl[w] >> 13) & 3);
+        win_line_.additive[w] = (ctrl[w] & 0x0400) != 0;
         const int line_width = (video_flags & 0x0100) ? SCREEN_WIDTH : 256;
         for (int px = 0; px < line_width; ++px)
             win_line_.inside[w][px] = ((px >= wmin) && (px < wmax)) != invert;
@@ -1011,7 +1012,8 @@ void PPU::mix_line(int width, uint32_t* pixels) {
     additive[4] = (regs_[0xC0] & 0x40) != 0;
     priority[5] = win_line_.priority[0];
     priority[6] = win_line_.priority[1];
-    additive[5] = additive[6] = false;
+    additive[5] = win_line_.additive[0];
+    additive[6] = win_line_.additive[1];
 
     // Nearest-to-farthest order.  Inactive candidates stay in the arrays so
     // the bit indices remain the documented layer numbers.
@@ -1238,20 +1240,21 @@ void PPU::mix_line(int width, uint32_t* pixels) {
         int ahead_far = -1;
         int behind_far = -1;
         int nearest_nonadd = -1;
-        int last_eligible = -1;
         for (int k = 0; k < norder; ++k) {
             const int i = order[k];
             const uint8_t bit = static_cast<uint8_t>(1u << i);
             if (!(elig & bit))
                 continue;
-            last_eligible = i;
-            if (priority[i] < sprite_priority)
+            // A window covers an equal-priority sprite. In mix mode it
+            // still sits in front, but adds its pen to the sprite below it.
+            if (priority[i] < sprite_priority ||
+                (i >= 5 && additive[i] && priority[i] == sprite_priority))
                 ahead_far = i;
+            else
+                behind_far = i;
             if (nearest_nonadd < 0 && !additive[i])
                 nearest_nonadd = i;
         }
-        if (last_eligible >= 0 && priority[last_eligible] >= sprite_priority)
-            behind_far = last_eligible;
 
         const bool sprite_covered =
             behind_far >= 0 && priority[behind_far] == sprite_priority &&

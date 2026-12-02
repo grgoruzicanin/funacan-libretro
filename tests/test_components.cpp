@@ -1082,6 +1082,60 @@ static void test_ppu_palette_mixing() {
     CHECK(row[5] == 0xFFFFFFFFu); // 9B + 05 -> 90, result pen zero is displayed
 }
 
+static void test_ppu_window_mixing() {
+    PPU ppu;
+    ppu.write_reg(0xF8, 0x0001); // BG0 is 4bpp
+    ppu.write_reg(0x80, 0x4000); // BG0 priority 2
+    ppu.write_reg(0x84, 0x0100); // BG0 map at VRAM byte $400
+    ppu.write_vram(0x0400, 0xB001); // BG0: bank B, tile 1
+    ppu.write_vram(32, 0x2222);
+    ppu.write_vram(34, 0x2222);
+
+    ppu.write_reg(0x10, 0x0300); // sprite table at VRAM byte $C00
+    ppu.write_vram(0x0C00, 0x4000); // y = 0, height 8
+    ppu.write_vram(0x0C06, 0xD002); // direct, palette D, tile 2
+    ppu.write_vram(64, 0x0800); // sprite at x=1 only (pen D8)
+
+    ppu.write_palette(0x91, 0x7FFF); // plain window: white
+    ppu.write_palette(0xB2, 0x001F); // plain BG0: red
+    ppu.write_palette(0xD8, 0x7C00); // plain sprite: blue
+    ppu.write_palette(0x43, 0x03E0); // window + BG0: green
+    ppu.write_palette(0x69, 0x03FF); // window + sprite: yellow
+    constexpr uint32_t white = 0xFFFFFFFFu, red = 0xFFFF0000u, blue = 0xFF0000FFu;
+    constexpr uint32_t green = 0xFF00FF00u, yellow = 0xFFFFFF00u;
+
+    ppu.write_vram(0x0800, 0); // window edges [0, 4)
+    ppu.write_vram(0x0802, 4);
+    for (int w : {0, 1}) {
+        const uint32_t ctrl = w == 0 ? 0xE8 : 0xEC;
+        ppu.write_reg(0x04, w == 0 ? 0x108A : 0x1089);
+        ppu.write_reg(ctrl + 1, 0x0200); // edge table at VRAM byte $800
+        const uint32_t* row = ppu.framebuffer();
+
+        ppu.write_vram(0x0C04, 0x2C00); // x = 0, width 8, priority 2
+        ppu.write_reg(ctrl, 0x4091); // ordinary window, priority 2
+        ppu.render_line(0);
+        CHECK(row[1] == white); // an ordinary window still covers equal-priority sprites
+        CHECK(row[4] == red);   // right edge is exclusive
+
+        ppu.write_reg(ctrl, 0x4491); // now add the window pen
+        for (int pri : {1, 2, 3}) {
+            ppu.write_vram(0x0C04, 0x2800 | (pri << 9));
+            ppu.render_line(0);
+            CHECK(row[0] == green); // 91 + B2 -> 43; the transparent sprite pixel is ignored
+            CHECK(row[1] == (pri == 1 ? blue : pri == 2 ? yellow : green));
+            CHECK(row[4] == red);
+        }
+
+        ppu.write_reg(0x80, 0x8000); // put BG0 behind the priority-3 sprite
+        ppu.render_line(0);
+        CHECK(row[0] == green);
+        CHECK(row[1] == yellow);
+        ppu.write_reg(0x80, 0x4000);
+        ppu.write_reg(ctrl, 0); // don't leave the other window configured
+    }
+}
+
 static void test_ppu_sprite_x_wrap() {
     PPU ppu;
     ppu.write_reg(0x10, 0x0300); // descriptor at VRAM byte $C00
@@ -1178,6 +1232,7 @@ int main() {
     test_ppu_palette_invalidation();
     test_ppu_palette_state();
     test_ppu_palette_mixing();
+    test_ppu_window_mixing();
     test_ppu_sprite_x_wrap();
     test_ppu_roz_size0();
     test_ppu_roz_line_table_arithmetic();

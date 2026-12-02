@@ -84,6 +84,8 @@ isolated cleanup and parallel regeneration of missing Musashi opcode files.
   against a digital level table; separate cache invalidation and clean/dirty
   save/load round trips; palette-index wrap, zero-pen transparency, and
   blend-sprite pen addition;
+- Both window spans in opaque and additive modes, including the exclusive
+  right edge and sprite composition at equal and unequal priorities;
 - Sprite X wrap at 512 and clipping to both display widths, with a pixel
   oracle checking source scaling, flip and mosaic phase across the wrap;
 - CPU palette aperture endpoints, modeled byte lanes and raw bit-15 readback;

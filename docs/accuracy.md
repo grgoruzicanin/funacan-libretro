@@ -251,8 +251,8 @@ The PPU is a scanline renderer with the UM6618 register map:
   1–26 tile heights, 1–128 tile widths, 4/8 bpp, direct mode, H/V flip,
   1× to 6× zoom and shrink (the hardware scale codes), Bresenham source
   stepping, mosaic, priorities, mask and blend modes;
-- two window clippers with per-frame/per-line VRAM edge tables, inversion and
-  priority;
+- two window clippers with per-frame/per-line VRAM edge tables, inversion,
+  priority and additive palette-index mixing;
 - priority/additive composition and blend-sprite pen addition in palette-index
   space.
 
@@ -267,6 +267,14 @@ the right edge of the 320-pixel aperture. The hardware still shows the part
 that crosses X=`$200` and re-enters at the left edge. The old renderer did
 not wrap from that origin, so the shaft disappeared while the separate tip
 remained.
+
+The same shot-power screen sets window control `$F001D0` to `$4591`: pen
+`$91`, priority 2 and mix bit 10. When the menu opens on hardware, the felt
+darkens and the priority-2 ball sprites remain visible underneath. The game
+palette supports 8-bit index addition: `$91 + $B2` selects the dark felt at
+`$43`, and ball pens select their shaded counterparts the same way. An
+ordinary window instead replaces the underlying pen. The effect is a
+palette lookup, not RGB alpha blending.
 
 ### Palette words and digital output
 
