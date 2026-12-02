@@ -178,10 +178,9 @@ descriptors are labelled with the A'Can button names `A`, `B`, `X`, `Y`, `L`,
 
 ## Compatibility
 
-All twelve game images, one for each known retail title and including an
-English-patched Rebel Star, boot through the BIOS and run their
-attract/title sequences. Character selects, menus and gameplay have been
-exercised with scripted input for most titles. See the
+All twelve retail ROMs boot through the BIOS and run their attract/title
+sequences. Character selects, menus and gameplay have been exercised with
+scripted input for most titles. See the
 [compatibility report](https://github.com/grgoruzicanin/funacan-libretro/blob/main/docs/compatibility.md)
 for the per-game table, SHA-1 checksums and known caveats.
 

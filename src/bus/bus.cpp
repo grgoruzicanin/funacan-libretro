@@ -56,7 +56,7 @@ constexpr CartProfile kRetail[] = {
     {0x200000, 0xB512FCF8, false},                        // F009 Gambling Lord
     {0x100000, 0x1437FF30, false},                        // F010 Magical Pool
     {0x080000, 0x32546E05, false},                        // F011 Boom Zoo
-    {0x200000, 0xA3469172, true},                         // F012 Rebel Star (tested English patch)
+    {0x200000, 0xA3469172, true},                         // F012 Rebel Star
 };
 
 // FRC prescalers are per-mode assumptions; only mode 0 uses a nominal

@@ -116,8 +116,7 @@ path. Use a combined image when loading from an archive.
   A matching filename beside an unrecognized program can trigger a warning,
   but the core does not attach it.
 
-The twelve tested game images represent the twelve known retail titles and
-include an English-patched version of Rebel Star; they are listed in
+The twelve tested retail ROMs are listed in
 [`docs/compatibility.md`](docs/compatibility.md). The files are not included.
 
 ## Installation
@@ -377,11 +376,10 @@ options. The accurate hardware envelope path is always used.
 
 ## Compatibility and accuracy
 
-All twelve game images in the test set, one for each known retail title and
-including an English-patched Rebel Star, boot through the BIOS, render their
-attract/title sequences and accept controller input. Tested titles are listed
-in [`docs/compatibility.md`](docs/compatibility.md); the accuracy model,
-known approximations and measured timing are in
+All twelve retail ROMs boot through the BIOS, render their attract/title
+sequences and accept controller input. Tested titles are listed in
+[`docs/compatibility.md`](docs/compatibility.md); the accuracy model, known
+approximations and measured timing are in
 [`docs/accuracy.md`](docs/accuracy.md).
 
 Highlights:

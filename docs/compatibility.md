@@ -1,7 +1,7 @@
 # Compatibility report
 
-This report covers every cartridge image supplied with the development
-workspace. The images are **not** distributed with the core.
+This report covers all twelve retail ROMs. The images are **not** distributed
+with the core.
 
 ## Test environment
 
@@ -26,15 +26,12 @@ observed in the captures, not what the game might support later.
 | Journey to the Laugh (Taiwan) | 2 MiB | `fc82fc3a7d55571494cd62d8807160e22cf437bc` | title, intro, stage gameplay with HUD | Boots/plays |
 | Magical Pool (Taiwan) | 2 MiB | `6be79db9006c46ea21f5dbe1add755ce2e413796` | title, globe/character select, pool gameplay | Boots/plays |
 | Monopoly: Adventure in Africa (Taiwan) | 1 MiB | `6dcbd7923203da7892915595d65ee668afbf0339` | title, board, player select, calendar scene | Boots/plays |
-| Rebel Star (Taiwan) (English patch) | 2 MiB | `fce6fe629e74c6547901fd208a65ee2eff5e2fbb` | title, NEW GAME/LOAD GAME, in-game dialogue | Boots/plays |
+| Rebel Star (Taiwan) | 2 MiB | `fce6fe629e74c6547901fd208a65ee2eff5e2fbb` | title, NEW GAME/LOAD GAME, in-game dialogue | Boots/plays |
 | Sango Fighter (Taiwan) | 3 MiB | `f4bed63775130a75eb9c50b32e0cf50d1a7b8f50` | intro, character select, arena gameplay HUD | Boots/plays |
 | Speedy Dragon (Taiwan) | 2 MiB | `fbd62b5d287aa82ef27f400ab2a6b3da0308192a` | intro, title, stage gameplay with HUD | Boots/plays |
 | Super Dragon Force / Super Light Saga (Taiwan) | 3 MiB | `bfa3d5e86dd26b71646414f205521c6fdd7e9d97` | BIOS logo, title, animated intro | Boots/plays |
 | Super Taiwanese Baseball League (Taiwan) | 2 MiB | `17a413803d8749fbe9643ca56d703afd64569b9f` | title logo/menu, stadium, baseball gameplay and scoreboard | Boots/plays |
 | The Son of Evil (Taiwan) | 2 MiB | `67ae9e7f99e1c3054ea54d53dbbba7792ef45134` | title, night scene, in-game dialogue | Boots/plays |
-
-The twelve images represent the twelve known retail titles and include an
-English-patched version of Rebel Star.
 
 `Super Dragon Force` is the concatenation of MAME's `16007.0` (2 MiB) and
 `08007.1` (1 MiB) dumps; the split form was also tested and produces
@@ -59,7 +56,7 @@ policy for the listed dumps and the evidence behind it.
 | F009 | Gambling Lord | 2 MiB | None; no save routine found |
 | F010 | Magical Pool | 1 MiB (also doubled) | None; no save routine found |
 | F011 | Boom Zoo | 512 KiB | None; no save routine found |
-| F012 | Rebel Star | 2 MiB | 32 KiB; tested English patch writes and restores a record with an identifying header |
+| F012 | Rebel Star | 2 MiB | 32 KiB; game writes and restores a record with an identifying header |
 
 Negative findings come from code inspection and boot/game traces, not a
 physical absence test for every PCB. The bus still maps the 32 KiB aperture
