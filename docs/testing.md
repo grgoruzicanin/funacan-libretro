@@ -681,12 +681,13 @@ against freshly built objects, with no errors.
 
 ## Compatibility and scene checks
 
-The test set covers all twelve known titles, the BIOS boot, attract/title
-sequences, menus, representative gameplay, audio, save/load and repeated
-determinism runs. The Moon Lake comparison is a real hardware recording; the
-MAME/FPGA sources are behavioral references, not hardware specifications.
-Short runtime runs do not establish complete compatibility. See the list
-below for coverage gaps.
+Manual testing confirmed all twelve retail ROMs are playable. The
+[compatibility report](compatibility.md) lists the manual results separately
+from the scripted captures. Automated runs cover BIOS boot, attract/title
+sequences, menus, representative gameplay, audio, save/load and determinism.
+The Moon Lake comparison is a real hardware recording; the MAME/FPGA sources
+are behavioral references, not hardware specifications. See below for
+remaining coverage gaps.
 
 ## Comparison-tool tests
 

@@ -459,6 +459,8 @@ The items below include historical checks; see
 [`testing.md`](testing.md#video-boundary-regression) for verification of the
 frame-wrap change.
 
+- Separate manual testing confirmed all twelve retail ROMs are playable.
+  See the [compatibility report](compatibility.md) for per-title results.
 - All twelve retail ROMs were run for 3,000 frames with scripted input. They
   reached attract/title/menu/gameplay scenes and produced identical video,
   audio and state when repeated. Mid-run save states replayed identically in

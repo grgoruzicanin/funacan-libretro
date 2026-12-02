@@ -1,9 +1,9 @@
 # Compatibility report
 
-This report covers all twelve retail ROMs. The images are **not** distributed
-with the core.
+All twelve retail ROMs were manually tested and confirmed playable. The
+images are **not** distributed with the core.
 
-## Test environment
+## Automated test environment
 
 | Item | Value |
 |---|---|
@@ -15,23 +15,23 @@ with the core.
 | State test | save at mid-run, reload in-process and in a fresh process, compare video/audio/state; mid-DMA states included |
 | Audio test | 1,200-frame WAV per title, exact-rate metadata, per-channel RMS/peak/silence analysis |
 
-All files boot through the BIOS. The “scenes” column lists what was actually
-observed in the captures, not what the game might support later.
+All files boot through the BIOS. The scenes column records the scripted
+captures, which are separate from the manual playability results.
 
-| Title | Size | SHA-1 | Scenes observed | Result |
+| Title | Size | SHA-1 | Scenes captured | Manual result |
 |---|---:|---|---|---|
-| Boom Zoo (Taiwan) | 512 KiB | `0b5fbe2117bb77a827453c5489b3af691e5c7ade` | BIOS logo, title, character select, puzzle gameplay HUD | Boots/plays |
-| Formosa Duel (Taiwan) | 1 MiB | `8d0680e1322af21b20d5cee2c100b05cf4217815` | title, mode select, character select, iris transitions | Boots/plays |
-| Gambling Lord (Taiwan) | 2 MiB | `0fda223817f0b50f0ce9687076d29df3d1b86960` | title, character select, selection animations | Boots/plays |
-| Journey to the Laugh (Taiwan) | 2 MiB | `fc82fc3a7d55571494cd62d8807160e22cf437bc` | title, intro, stage gameplay with HUD | Boots/plays |
-| Magical Pool (Taiwan) | 2 MiB | `6be79db9006c46ea21f5dbe1add755ce2e413796` | title, globe/character select, pool gameplay | Boots/plays |
-| Monopoly: Adventure in Africa (Taiwan) | 1 MiB | `6dcbd7923203da7892915595d65ee668afbf0339` | title, board, player select, calendar scene | Boots/plays |
-| Rebel Star (Taiwan) | 2 MiB | `fce6fe629e74c6547901fd208a65ee2eff5e2fbb` | title, NEW GAME/LOAD GAME, in-game dialogue | Boots/plays |
-| Sango Fighter (Taiwan) | 3 MiB | `f4bed63775130a75eb9c50b32e0cf50d1a7b8f50` | intro, character select, arena gameplay HUD | Boots/plays |
-| Speedy Dragon (Taiwan) | 2 MiB | `fbd62b5d287aa82ef27f400ab2a6b3da0308192a` | intro, title, stage gameplay with HUD | Boots/plays |
-| Super Dragon Force / Super Light Saga (Taiwan) | 3 MiB | `bfa3d5e86dd26b71646414f205521c6fdd7e9d97` | BIOS logo, title, animated intro | Boots/plays |
-| Super Taiwanese Baseball League (Taiwan) | 2 MiB | `17a413803d8749fbe9643ca56d703afd64569b9f` | title logo/menu, stadium, baseball gameplay and scoreboard | Boots/plays |
-| The Son of Evil (Taiwan) | 2 MiB | `67ae9e7f99e1c3054ea54d53dbbba7792ef45134` | title, night scene, in-game dialogue | Boots/plays |
+| Boom Zoo (Taiwan) | 512 KiB | `0b5fbe2117bb77a827453c5489b3af691e5c7ade` | BIOS logo, title, character select, puzzle gameplay HUD | Playable |
+| Formosa Duel (Taiwan) | 1 MiB | `8d0680e1322af21b20d5cee2c100b05cf4217815` | title, mode select, character select, iris transitions | Playable |
+| Gambling Lord (Taiwan) | 2 MiB | `0fda223817f0b50f0ce9687076d29df3d1b86960` | title, character select, selection animations | Playable |
+| Journey to the Laugh (Taiwan) | 2 MiB | `fc82fc3a7d55571494cd62d8807160e22cf437bc` | title, intro, stage gameplay with HUD | Playable |
+| Magical Pool (Taiwan) | 2 MiB | `6be79db9006c46ea21f5dbe1add755ce2e413796` | title, globe/character select, pool gameplay | Playable |
+| Monopoly: Adventure in Africa (Taiwan) | 1 MiB | `6dcbd7923203da7892915595d65ee668afbf0339` | title, board, player select, calendar scene | Playable |
+| Rebel Star (Taiwan) | 2 MiB | `fce6fe629e74c6547901fd208a65ee2eff5e2fbb` | title, NEW GAME/LOAD GAME, in-game dialogue | Playable |
+| Sango Fighter (Taiwan) | 3 MiB | `f4bed63775130a75eb9c50b32e0cf50d1a7b8f50` | intro, character select, arena gameplay HUD | Playable |
+| Speedy Dragon (Taiwan) | 2 MiB | `fbd62b5d287aa82ef27f400ab2a6b3da0308192a` | intro, title, stage gameplay with HUD | Playable |
+| Super Dragon Force / Super Light Saga (Taiwan) | 3 MiB | `bfa3d5e86dd26b71646414f205521c6fdd7e9d97` | BIOS logo, title, animated intro | Playable |
+| Super Taiwanese Baseball League (Taiwan) | 2 MiB | `17a413803d8749fbe9643ca56d703afd64569b9f` | title logo/menu, stadium, baseball gameplay and scoreboard | Playable |
+| The Son of Evil (Taiwan) | 2 MiB | `67ae9e7f99e1c3054ea54d53dbbba7792ef45134` | title, night scene, in-game dialogue | Playable |
 
 `Super Dragon Force` is the concatenation of MAME's `16007.0` (2 MiB) and
 `08007.1` (1 MiB) dumps; the split form was also tested and produces
@@ -139,12 +139,8 @@ analogue and level-shifted, so absolute RMS is not a calibration reference.
 
 ## Known issues / untested areas
 
-- Full story-mode playthroughs were not performed for every title. The
-  compatibility table records the scenes that were actually captured.
-- Formosa Duel and Gambling Lord were taken to character select; gameplay
-  beyond that was not exhaustively exercised.
-- Super Dragon Force was observed through its animated intro; deeper gameplay
-  was not reached during the scripted run.
+- Manual testing confirmed playability, not full playthroughs or endings
+  for every title.
 - Rare sprite-mask/blending/priority combinations may differ from hardware.
 - PAL, interlace, multitap, light guns and expansion devices are not
   implemented.

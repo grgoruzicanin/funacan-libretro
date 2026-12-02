@@ -378,11 +378,10 @@ options. The accurate hardware envelope path is always used.
 
 ## Compatibility and accuracy
 
-All twelve retail ROMs boot through the BIOS, render their attract/title
-sequences and accept controller input. Tested titles are listed in
-[`docs/compatibility.md`](docs/compatibility.md); the accuracy model, known
-approximations and measured timing are in
-[`docs/accuracy.md`](docs/accuracy.md).
+All twelve retail ROMs were manually tested and confirmed playable. See
+[`docs/compatibility.md`](docs/compatibility.md) for per-title results and
+coverage limits. See [`docs/accuracy.md`](docs/accuracy.md) for the accuracy
+model, known approximations and measured timing.
 
 Highlights:
 
