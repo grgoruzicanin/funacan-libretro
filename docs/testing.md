@@ -84,6 +84,8 @@ isolated cleanup and parallel regeneration of missing Musashi opcode files.
   against a digital level table; separate cache invalidation and clean/dirty
   save/load round trips; palette-index wrap, zero-pen transparency, and
   blend-sprite pen addition;
+- Sprite X wrap at 512 and clipping to both display widths, with a pixel
+  oracle checking source scaling, flip and mosaic phase across the wrap;
 - CPU palette aperture endpoints, modeled byte lanes and raw bit-15 readback;
 - cartridge byte-order auto-detection, mirrored short-ROM readback, UM6650
   key readback, battery SRAM lane mapping and persistence;

@@ -246,7 +246,8 @@ The PPU is a scanline renderer with the UM6618 register map:
   arrangement. No matched retail scene establishes the tiled size-code-zero
   behavior. Affine line-table arithmetic wraps modulo 2³² in the model;
   the ASIC's width is unconfirmed;
-- up to 128 sprite descriptors in the current model: signed position,
+- up to 128 sprite descriptors in the current model: horizontal pixel
+  positions wrap at 512 before aperture clipping; signed vertical origin,
   1–26 tile heights, 1–128 tile widths, 4/8 bpp, direct mode, H/V flip,
   1× to 6× zoom and shrink (the hardware scale codes), Bresenham source
   stepping, mosaic, priorities, mask and blend modes;
@@ -259,6 +260,13 @@ The 256-pixel mode (H256) is rendered into the same 320-pixel row buffer and
 reported as a 256-pixel-wide active area. The 320-pixel mode reports 320.
 Overscan bit 9 selects the 224-line aperture; the core reports 224 or 240 to
 the frontend accordingly (or the user can override this with the core option).
+
+The Magical Pool shot-power screen exposes horizontal sprite wrapping. When
+the cue moves left, its 256-pixel shaft sprite can start at X=`$141`, beyond
+the right edge of the 320-pixel aperture. The hardware still shows the part
+that crosses X=`$200` and re-enters at the left edge. The old renderer did
+not wrap from that origin, so the shaft disappeared while the separate tip
+remained.
 
 ### Palette words and digital output
 

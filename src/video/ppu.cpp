@@ -755,10 +755,6 @@ void PPU::build_sprite_cache() {
         const int nh = direct ? 8 : ytiles * 8;
         const uint16_t w2 = vram_[(a + 2) & 0xFFFF];
 
-        int x = w2 & 0x01FF;
-        if (x >= 0x180)
-            x -= 0x200;
-
         int height;
         if (vscale == 0)
             height = std::min(nh * 3, 256);
@@ -772,7 +768,7 @@ void PPU::build_sprite_cache() {
 
         const MosaicSize mosaic = mosaic_size(w1 >> 3);
 
-        d.x = x;
+        d.x = w2 & 0x01FF;
         d.y = y;
         d.width = width;
         d.height = height;
@@ -832,8 +828,10 @@ void PPU::render_sprites(int line) {
             if ((dx & (d.mosaic_x - 1)) == 0)
                 sx_blk = sx_acc;
             const int src_x = d.flipx ? (d.nw - 1 - sx_blk) : sx_blk;
-            const int screen_x = d.x + dx;
-            if (screen_x >= 0 && screen_x < line_width) {
+            // Wrap in the 9-bit sprite coordinate space before clipping to
+            // the display aperture. Keep source stepping relative to d.x.
+            const int screen_x = (d.x + dx) & 0x01FF;
+            if (screen_x < line_width) {
                 uint16_t entry;
                 if (d.direct) {
                     entry = d.w3;

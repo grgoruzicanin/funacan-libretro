@@ -1082,6 +1082,53 @@ static void test_ppu_palette_mixing() {
     CHECK(row[5] == 0xFFFFFFFFu); // 9B + 05 -> 90, result pen zero is displayed
 }
 
+static void test_ppu_sprite_x_wrap() {
+    PPU ppu;
+    ppu.write_reg(0x10, 0x0300); // descriptor at VRAM byte $C00
+    ppu.write_reg(0x13, 1);      // 8bpp sprites
+    ppu.write_vram(0x0C00, 0x4000); // y = 0, one tile high at 1x
+    ppu.write_vram(0x0C06, 0x0400); // tile map at VRAM byte $1000
+
+    constexpr int source_width = 256;
+    // Scale code 6 gives ceil(6 * 256 / 7) = 220 output pixels.
+    constexpr int dest_width = 220;
+    for (int tile = 0; tile < source_width / 8; ++tile) {
+        ppu.write_vram(0x1000 + tile * 2, tile + 1);
+        for (int x = 0; x < 8; ++x)
+            ppu.write_vram_byte((tile + 1) * 64 + x, 1 + (tile * 8 + x) % 3);
+    }
+    ppu.write_palette(1, 0x001F);
+    ppu.write_palette(2, 0x03E0);
+    ppu.write_palette(3, 0x7C00);
+    constexpr uint32_t colors[] = {0xFF000000u, 0xFFFF0000u, 0xFF00FF00u, 0xFF0000FFu};
+
+    for (int aperture : {256, 320}) {
+        ppu.write_reg(0x04, aperture == 320 ? 0x0108 : 0x0008);
+        for (bool flip : {false, true}) {
+            // 32 tiles wide, grouped into four-pixel mosaic blocks when flipped.
+            ppu.write_vram(0x0C02, flip ? 0x0815 : 0x0005);
+            // Cover right-edge clipping, sprites that reach the aperture
+            // from the gap, and a wrap midway through a mosaic block.
+            for (int origin : {280, 300, 0x141, 0x17F, 0x180, 0x1FD}) {
+                ppu.write_vram(0x0C04, (6 << 11) | origin);
+                ppu.render_line(0);
+                const uint32_t* row = ppu.framebuffer();
+                for (int x = 0; x < aperture; ++x) {
+                    int dx = (x + 512 - origin) % 512;
+                    int pen = 0;
+                    if (dx < dest_width) {
+                        if (flip)
+                            dx -= dx % 4;
+                        const int sx = dx * source_width / dest_width;
+                        pen = 1 + (flip ? source_width - 1 - sx : sx) % 3;
+                    }
+                    CHECK(row[x] == colors[pen]);
+                }
+            }
+        }
+    }
+}
+
 static void test_retropad_mapping() {
     // The face buttons keep their physical position: RetroPad B/Y/A/X are
     // south/west/east/north, and the A'Can buttons are A/X/B/Y.
@@ -1131,6 +1178,7 @@ int main() {
     test_ppu_palette_invalidation();
     test_ppu_palette_state();
     test_ppu_palette_mixing();
+    test_ppu_sprite_x_wrap();
     test_ppu_roz_size0();
     test_ppu_roz_line_table_arithmetic();
     if (failures) {
