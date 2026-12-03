@@ -531,7 +531,7 @@ void PPU::render_roz(int line, LayerLine& out) {
 
     const bool bitmap = (region == 0) && (((pixel_mode >> 3) & 3) == 1);
     const bool use_lines = (tile_mode & 0x4000) != 0;
-    const bool use_y_lines = use_lines && ((tile_mode & 0x8000) != 0);
+    const bool use_y_lines = (tile_mode & 0x8000) != 0;
     const bool x_per_line = (tile_mode & 0x0100) || bitmap || ((mode & 3) == 0);
     const bool usable_t0 = (tile_mode & 0x0040) != 0;
     const bool wrap = (mode & 0x20) != 0;
@@ -573,13 +573,14 @@ void PPU::render_roz(int line, LayerLine& out) {
             scroll_x_line += static_cast<int32_t>(
                 static_cast<int16_t>(vram_[tx])) * 256;
         }
-        if (use_y_lines) {
-            const uint32_t ty = ((static_cast<uint32_t>(taby_base) << 1) +
-                                 static_cast<uint32_t>(line) * 2u) & 0xFFFF;
-            const uint32_t hi = vram_[ty];
-            const uint32_t lo = vram_[(ty + 1) & 0xFFFF];
-            scroll_y_line += (hi << 16) | lo;
-        }
+    }
+    // The Y table substitutes for the D accumulator independently of A/X.
+    if (use_y_lines) {
+        const uint32_t ty = ((static_cast<uint32_t>(taby_base) << 1) +
+                             static_cast<uint32_t>(line) * 2u) & 0xFFFF;
+        const uint32_t hi = vram_[ty];
+        const uint32_t lo = vram_[(ty + 1) & 0xFFFF];
+        scroll_y_line += (hi << 16) | lo;
     }
 
     uint32_t tile_bank;

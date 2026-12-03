@@ -40,6 +40,10 @@ Compare two runs with `cmp`. A mismatch is the first differing record; rerun
 the failing side with `dump=FRAME:PREFIX` to preserve the raw framebuffer,
 audio and state from that frame. `loadstate=FILE` loads a state before frame 0.
 `state=N` hashes state every N frames (`state=0` disables state hashing).
+`input=none` leaves both controllers idle; `input=script` (the default) holds
+player 1 Start on frames 500–619 and 1500–1619, and B on 700–819 and
+1700–1819 (zero-based, matching `capture`). `input=all` (also `all=1`) holds
+all player 1 buttons.
 `diff` rejects invalid frame counts and dump frames, and exits nonzero if any
 record or diagnostic output cannot be written.
 

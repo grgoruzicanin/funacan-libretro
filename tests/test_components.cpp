@@ -936,6 +936,71 @@ static void test_ppu_roz_line_table_arithmetic() {
     }
 }
 
+static void test_ppu_roz_independent_y_table() {
+    for (bool ax_table : {false, true}) {
+        for (bool y_table : {false, true}) {
+            PPU ppu;
+            ppu.write_reg(0x04, 0x0004); // ROZ only
+            ppu.write_reg(0xC0, 0x0203); // 128x128, 8bpp, no wrap/mosaic
+            ppu.write_reg(0xF8, 0x0008); // ROZ bitmap
+            ppu.write_reg(0xCB, 0x4000); // bitmap at VRAM byte $10000
+            ppu.write_reg(0xC3, 0x0100); // X = 1 (latched at frame start)
+            ppu.write_reg(0xC5, 0x0100); // Y = 1
+            ppu.write_reg(0xC6, 0x0100); // A = 1
+            ppu.write_reg(0xC7, 0x0100); // B = 1
+            ppu.write_reg(0xC8, 0x0100); // C = 1
+            ppu.write_reg(0xC9, 0x0200); // D = 2 for lines 1 and 2
+            ppu.write_reg(0xCC, 0x0100); // A table at byte $400
+            ppu.write_reg(0xCD, 0x0200); // X table at byte $800
+            ppu.write_reg(0xCF, 0x0300); // Y table at byte $C00
+
+            const int a[] = {2, 3, 4, 2};
+            const int dx[] = {3, 5, 1, 4};
+            const int dy[] = {8, 3, 6, 9};
+            for (int line = 0; line < 4; ++line) {
+                ppu.write_vram(0x400 + 2 * line, a[line] << 8);
+                ppu.write_vram(0x802 + 4 * line, dx[line] << 8);
+                ppu.write_vram(0xC02 + 4 * line, dy[line] << 8);
+            }
+            // Encode the source column and row as red and green respectively.
+            for (int y = 0; y < 15; ++y) {
+                for (int x = 0; x < 16; ++x) {
+                    const int pen = 1 + x + 16 * y;
+                    ppu.write_vram_byte(0x10000 + 128 * y + x, pen);
+                    ppu.write_palette(pen, x | (y << 5));
+                }
+            }
+
+            const uint16_t control = 0x0500 | (ax_table ? 0x4000 : 0) |
+                                     (y_table ? 0x8000 : 0);
+            const int d_sum[] = {0, 2, 4, 7};
+            const auto expand = [](uint32_t c) { return (c << 3) | (c >> 2); };
+            ppu.start_frame();
+            for (int line = 0; line < 4; ++line) {
+                // Also exercise the optional A fetch, then disable the Y
+                // table mid-frame: accumulated D must already be in phase.
+                const bool a_select = (line & 1) != 0;
+                const bool y_select = y_table && line < 3;
+                ppu.write_reg(0xC1, (line == 3 ? control & 0x7FFF : control) |
+                                    (a_select ? 0x0040 : 0));
+                if (line == 1)
+                    ppu.write_reg(0xC3, 0x0200); // live X differs from latched X
+                if (line == 3)
+                    ppu.write_reg(0xC9, 0x0300);
+                ppu.render_line(line);
+                for (int dot = 0; dot < 3; ++dot) {
+                    const int x = (ax_table ? 1 + dx[line] : (line == 0 ? 1 : 2)) +
+                                  line + dot * (ax_table && a_select ? a[line] : 1);
+                    const int y = 1 + (y_select ? dy[line] : d_sum[line]) + dot;
+                    const uint32_t expected = 0xFF000000u | (expand(x) << 16) |
+                                              (expand(y) << 8);
+                    CHECK(ppu.framebuffer()[line * PPU::SCREEN_WIDTH + dot] == expected);
+                }
+            }
+        }
+    }
+}
+
 static void test_ppu_tilemap() {
     PPU ppu;
     ppu.reset();
@@ -1236,6 +1301,7 @@ int main() {
     test_ppu_sprite_x_wrap();
     test_ppu_roz_size0();
     test_ppu_roz_line_table_arithmetic();
+    test_ppu_roz_independent_y_table();
     if (failures) {
         std::fprintf(stderr, "%d component test(s) failed\n", failures);
         return 1;

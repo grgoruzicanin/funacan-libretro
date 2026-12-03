@@ -27,7 +27,8 @@ const char* system_dir = nullptr;
 const char* overscan_value = "Hardware";
 
 int frame_index = 0;             // 0-based index of the frame being run
-bool input_all = false;
+enum class Input { Script, None, All };
+Input input_mode = Input::Script;
 bool audio_zero = false;
 bool reject_pixel = false;
 
@@ -182,7 +183,9 @@ void input_poll() {}
 int16_t input_state(unsigned port, unsigned device, unsigned, unsigned id) {
     if (port != 0 || device != RETRO_DEVICE_JOYPAD)
         return 0;
-    if (input_all)
+    if (input_mode == Input::None)
+        return 0;
+    if (input_mode == Input::All)
         return 1;
     if (id == RETRO_DEVICE_ID_JOYPAD_START &&
         ((frame_index >= 500 && frame_index < 620) ||
@@ -260,7 +263,8 @@ int main(int argc, char** argv) {
     if (argc < 5) {
         std::fprintf(stderr,
                      "usage: %s CORE ROM FRAMES OUT [system=DIR] [overscan=VALUE] "
-                     "[state=0|1|N] [roundtrip=1] [dump=FRAME:PREFIX] [all=1]\n",
+                     "[state=0|1|N] [roundtrip=1] [dump=FRAME:PREFIX] "
+                     "[input=none|script|all]\n",
                      argv[0]);
         return 2;
     }
@@ -308,8 +312,12 @@ int main(int argc, char** argv) {
             dump_prefix = colon + 1;
         } else if (std::strncmp(argv[i], "loadstate=", 10) == 0)
             load_state_path = argv[i] + 10;
-        else if (std::strcmp(argv[i], "all=1") == 0)
-            input_all = true;
+        else if (std::strcmp(argv[i], "input=none") == 0)
+            input_mode = Input::None;
+        else if (std::strcmp(argv[i], "input=script") == 0)
+            input_mode = Input::Script;
+        else if (std::strcmp(argv[i], "input=all") == 0 || std::strcmp(argv[i], "all=1") == 0)
+            input_mode = Input::All;
         else if (std::strcmp(argv[i], "audiozero=1") == 0)
             audio_zero = true;
         else if (std::strcmp(argv[i], "rejectpixel=1") == 0)

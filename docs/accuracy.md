@@ -244,7 +244,11 @@ The PPU is a scanline renderer with the UM6618 register map:
   mosaic. Undocumented tiled size codes, including zero, use the 32×32 map of
   the FPGA model and MAME; the 1bpp boot layout also has a fixed 32×32
   arrangement. No matched retail scene establishes the tiled size-code-zero
-  behavior. Affine line-table arithmetic wraps modulo 2³² in the model;
+  behavior. `$F00182` bit 15 enables the Y-table contribution in place of
+  accumulated D, independently of bit 14's A/X table path. This is inferred
+  from the Super Dragon Force menu, not a
+  physical register measurement. Affine line-table arithmetic wraps modulo
+  2³² in the model;
   the ASIC's width is unconfirmed;
 - up to 128 sprite descriptors in the current model: horizontal pixel
   positions wrap at 512 before aperture clipping; signed vertical origin,
