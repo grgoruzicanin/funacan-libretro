@@ -33,7 +33,7 @@ LOCAL_CFLAGS := -O3 -DNDEBUG \
 	-DM68K_EMULATE_TRACE=M68K_OPT_ON \
 	-DM68K_EMULATE_PREFETCH=M68K_OPT_ON \
 	-DM68K_68000_BUS_TIMING=M68K_OPT_ON \
-	-DCORE_VERSION=\"1.0.2\" \
+	-DCORE_VERSION=\"1.0.3\" \
 	-DCORE_REVISION=\"$(shell git -C $(LOCAL_PATH)/.. describe --always --dirty 2>/dev/null || echo unknown)\"
 
 LOCAL_CPPFLAGS := -std=c++17 -fno-exceptions -fno-rtti -fvisibility=hidden

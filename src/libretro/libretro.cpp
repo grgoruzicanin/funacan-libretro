@@ -24,7 +24,7 @@ extern "C" {
 }
 
 #ifndef CORE_VERSION
-#define CORE_VERSION "1.0.2"
+#define CORE_VERSION "1.0.3"
 #endif
 #ifndef CORE_REVISION
 #define CORE_REVISION "unknown"

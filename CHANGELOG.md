@@ -5,6 +5,32 @@ All notable changes to Funacan are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-03
+
+### Fixed
+
+- **Independent ROZ Y table:** the per-line Y table now works without
+  enabling the A/X table, as used in the Super Dragon Force menu.
+- **ROZ tiled size zero:** size code zero now selects an 8×8 tile map
+  (64×64 pixels) in 2, 4, and 8 bpp tiled modes. This corrects the
+  8 bpp scene in Rebel Star's ending without changing bitmap or BIOS
+  1 bpp rendering.
+- **Window 1 vertical offset:** per-line span lookup now adds `$F001D6`
+  to the scanline, correcting the placement of Rebel Star's circular
+  window effect. Fixed spans, horizontal clipping, and Window 2 are
+  unchanged.
+
+### Added
+
+- Regression tests for independent ROZ Y lookup, tiled size-zero
+  addressing, and Window 1 offsets and row boundaries.
+- A diagnostic cartridge probe for ROZ tiled size zero and an idle-input
+  mode for the frame-digest tool.
+
+### Notes
+
+- No save-state format change; the state payload remains version 7.
+
 ## [1.0.2] - 2026-12-03
 
 ### Fixed

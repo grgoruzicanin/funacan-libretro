@@ -274,7 +274,7 @@ intend to distribute, then specify the target (not the host) platform and
 architecture. The source archive includes committed files only. For example:
 
 ```sh
-make dist VERSION=1.0.2 DIST_PLATFORM=linux DIST_ARCH=x86_64
+make dist VERSION=1.0.3 DIST_PLATFORM=linux DIST_ARCH=x86_64
 python3 tools/check_release.py dist
 ```
 
@@ -299,12 +299,12 @@ archive, not the bare library. For NDK builds and other targets, see
 Before tagging a new version, update `CORE_VERSION` in `Makefile.common`,
 `jni/Android.mk`, and the fallback in `src/libretro/libretro.cpp`, plus
 `display_version` in `funacan_libretro.info`. Run
-`python3 tools/validate_info.py --release-tag v1.0.2` with the intended tag.
+`python3 tools/validate_info.py --release-tag v1.0.3` with the intended tag.
 CI rejects a mismatch before packaging. Prerelease and build suffixes stay
 in the package version; the core reports the tag's base version.
 
 GitHub Actions uploads checked packages for all 14 targets. To publish a
-GitHub Release, push a version tag such as `v1.0.2` on the intended commit.
+GitHub Release, push a version tag such as `v1.0.3` on the intended commit.
 The workflow waits for every build, then publishes all 14 packages plus the
 standalone source archive and a `SHA256SUMS` file covering all 15 archives.
 Download `SHA256SUMS` alongside the archives and run
