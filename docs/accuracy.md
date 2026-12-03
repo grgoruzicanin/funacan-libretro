@@ -281,6 +281,14 @@ palette supports 8-bit index addition: `$91 + $B2` selects the dark felt at
 ordinary window instead replaces the underlying pen. The effect is a
 palette lookup, not RGB alpha blending.
 
+In per-line mode, Window 1 adds `$F001D6` to the scanline **for the span
+table lookup only**. Rebel Star event `$0F` writes a camera-minus-target
+Y offset, the opposite sign convention to its horizontal edge offset.
+The model uses signed 10-bit Y and wraps the resulting address at the VRAM
+boundary, not at 256 table rows. The event establishes the direction;
+the signed width and boundary behavior are not confirmed on hardware.
+Fixed spans and Window 2's `$F001DE` are unaffected.
+
 ### Palette words and digital output
 
 - **Word accesses.** Retail software uses 256 consecutive words at

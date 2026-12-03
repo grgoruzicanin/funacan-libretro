@@ -1238,6 +1238,77 @@ static void test_ppu_window_mixing() {
     }
 }
 
+static void test_ppu_window1_y() {
+    PPU ppu;
+    constexpr uint32_t black = 0xFF000000u, white = 0xFFFFFFFFu;
+    constexpr int width = PPU::SCREEN_WIDTH;
+    ppu.write_palette(1, 0x7FFF);
+    ppu.write_reg(0x04, 0x0102); // 320 dots, Window 1 only
+    ppu.write_reg(0xE8, 0x4101); // per-line, pen 1
+    ppu.write_reg(0xE9, 0x0200); // table at byte $0800
+    ppu.write_reg(0xEA, 0xFFFD); // X = -3; still applied to both signed edges
+    auto span = [&](uint32_t addr, int left, int right) {
+        ppu.write_vram(addr, static_cast<uint16_t>(left));
+        ppu.write_vram(addr + 2, static_cast<uint16_t>(right));
+    };
+    auto expect = [&](int line, int left, int right, bool invert = false) {
+        ppu.start_frame();
+        ppu.render_line(line);
+        const uint32_t* frame = ppu.framebuffer();
+        const uint32_t* row = frame + line * width;
+        CHECK(std::all_of(frame, row, [=](uint32_t p) { return p == black; }));
+        CHECK(std::all_of(row + width, frame + PPU::SCREEN_HEIGHT * width,
+                          [=](uint32_t p) { return p == black; }));
+        for (int x = 0; x < width; ++x) {
+            const bool inside = x >= left && x < right;
+            CHECK(row[x] == ((inside != invert) ? white : black));
+        }
+    };
+
+    span(0x0850, 7, 11);    // row 20
+    span(0x0860, 19, 25);   // row 24
+    span(0x0844, -2, 5);    // row 17
+    ppu.write_reg(0xEB, 0);
+    expect(20, 4, 8);
+    ppu.write_reg(0xEB, 4);
+    expect(20, 16, 22);
+    ppu.write_reg(0xEB, 0xFFFD);
+    expect(20, 0, 2);
+    ppu.write_reg(0xE8, 0x4901); // inversion applies after the same clipping
+    expect(20, 0, 2, true);
+
+    span(0x0800, 31, 36);   // fixed pair
+    ppu.write_reg(0xE8, 0x4001); // fixed span, X still -3, Y still -3
+    expect(20, 28, 33);
+    ppu.write_reg(0x04, 0x0101); // Window 2 only
+    ppu.write_reg(0xEC, 0x4101);
+    ppu.write_reg(0xED, 0x0200);
+    ppu.write_reg(0xEE, 5);
+    ppu.write_reg(0xEF, 4);     // Window 2 must keep using row 20
+    expect(20, 12, 16);
+
+    ppu.write_reg(0x04, 0x0102);
+    ppu.write_reg(0xE8, 0x4101);
+    ppu.write_reg(0xE9, 0);
+    ppu.write_reg(0xEA, 0);
+    span(0x0000, 1, 4);     // row 0
+    span(0x03FC, 40, 43);   // row 255
+    span(0x0400, 50, 54);   // row 256, not row 0
+    span(0x1FFFC, 60, 65);  // row -1, not row 255
+    span(0x1F800, 70, 76);  // row -512
+    ppu.write_reg(0xEB, 0xFFFF);
+    expect(0, 60, 65);
+    ppu.write_reg(0xEB, 255);
+    expect(0, 40, 43);
+    expect(1, 50, 54);
+    ppu.write_reg(0xEB, 0x0600); // low ten bits are $200 (-512)
+    expect(0, 70, 76);
+
+    ppu.write_reg(0xE9, 0x7FFF); // base at the last pair in VRAM
+    ppu.write_reg(0xEB, 1);
+    expect(0, 1, 4);        // overflow wraps at the VRAM address
+}
+
 static void test_ppu_sprite_x_wrap() {
     PPU ppu;
     ppu.write_reg(0x10, 0x0300); // descriptor at VRAM byte $C00
@@ -1335,6 +1406,7 @@ int main() {
     test_ppu_palette_state();
     test_ppu_palette_mixing();
     test_ppu_window_mixing();
+    test_ppu_window1_y();
     test_ppu_sprite_x_wrap();
     test_ppu_roz_sizes();
     test_ppu_roz_line_table_arithmetic();

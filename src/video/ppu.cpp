@@ -17,6 +17,11 @@ int ysize_tiles(int code) {
 
 struct MosaicSize { int x, y; };
 
+int signed_scroll10(uint16_t value) {
+    const int low = value & 0x3FF;
+    return low < 0x200 ? low : low - 0x400;
+}
+
 MosaicSize mosaic_size(int code) {
     static const MosaicSize table[8] = {
         {1, 1}, {2, 2}, {4, 2}, {4, 4}, {4, 8}, {8, 8}, {16, 8}, {16, 16}
@@ -909,11 +914,14 @@ void PPU::render_windows(int line) {
         if (!enabled)
             continue;
 
-        int sx = scrx[w] & 0x3FF;
-        if (sx & 0x200)
-            sx -= 0x400;
-        const uint32_t addr = ((static_cast<uint32_t>(base[w] & 0x7FFF) << 1) +
-                               ((ctrl[w] & 0x0100) ? static_cast<uint32_t>(line) * 2u : 0u)) & 0xFFFF;
+        const int sx = signed_scroll10(scrx[w]);
+        int pair = base[w] & 0x7FFF;
+        if (ctrl[w] & 0x0100) {
+            // Window 1's Y changes the table row, not the output line.
+            const int sy = w == 0 ? signed_scroll10(regs_[0xEB]) : 0;
+            pair += line + sy;
+        }
+        const uint32_t addr = (static_cast<uint32_t>(pair) * 2u) & 0xFFFF;
         const int wmin = static_cast<int16_t>(vram_[addr]) + sx;
         const int wmax = static_cast<int16_t>(vram_[(addr + 1) & 0xFFFF]) + sx;
         const bool invert = (ctrl[w] & 0x0800) != 0;
