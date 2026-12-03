@@ -202,7 +202,7 @@ Use the target platform and architecture, including for cross-builds
 ABI from the checkout used to build it:
 
 ```sh
-python3 tools/package_release.py --version 1.0.1 --platform android \
+python3 tools/package_release.py --version 1.0.2 --platform android \
   --arch arm64-v8a --core libs/arm64-v8a/libfunacan_libretro.so
 python3 tools/check_release.py dist
 ```

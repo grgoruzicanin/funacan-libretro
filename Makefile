@@ -243,7 +243,7 @@ $(TEST_FRONTEND): tests/frontend.cpp deps/libretro/libretro.h $(BUILD_CONFIG) $(
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(filter %.cpp,$^) $(FRONTEND_LIBS)
 
-VERSION ?= 1.0.1
+VERSION ?= 1.0.2
 DIST_DIR ?= dist
 
 dist: $(TARGET)

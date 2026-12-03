@@ -187,7 +187,7 @@ See its README.md and build workflow for the platform/architecture build.
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", default="1.0.1")
+    parser.add_argument("--version", default="1.0.2")
     parser.add_argument("--core", type=pathlib.Path,
                         help="core built from this checkout (creates a binary archive)")
     parser.add_argument("--platform", choices=CORE_NAMES)
