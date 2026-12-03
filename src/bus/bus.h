@@ -49,6 +49,10 @@ public:
     }
 
     void reset();
+    // The 16-bit free-running counter read at $E90018 is derived from the
+    // machine time base, so it must be kept in step with the serialized
+    // frame count and scanline phase.
+    void set_machine_frame(uint64_t frame) { machine_frame_ = frame; }
 
     uint8_t read8(uint32_t addr);
     uint16_t read16(uint32_t addr);
@@ -180,6 +184,7 @@ private:
     uint16_t frc_reload_ = 0;
     uint16_t frc_value_ = 0;
     uint32_t frc_sub_ = 0;
+    uint64_t machine_frame_ = 0;   // serialized frame count, for the FRC read
     uint16_t egg_ = 0;
 
     DmaChannel dma_[2];

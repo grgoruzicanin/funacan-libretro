@@ -255,9 +255,9 @@ not hardware measurements.
 
 The machine tests split a V/H longword read across a scanline, compare
 palette writes that retire on the same scanline but reach the bus on
-opposite sides of its start, place an FRC decrement before or after an
-operand read, and check the modeled sound wait and DMA duration through
-the beam counter. The BIOS contains byte reads and writes
+opposite sides of its start, offset a read of the free-running `$E90018`
+counter before or after an operand transfer, and check the modeled sound
+wait and DMA duration through the beam counter. The BIOS contains byte reads and writes
 to the lockout device and word transfers to `$E90B3C`; retail examples
 include Formosa Duel's immediate compare against `$F00002`, Boom Zoo's
 byte bit-test at `$F00005`, and word reads of the sound RAM pad mailbox.

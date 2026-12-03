@@ -303,6 +303,7 @@ void Bus::reset() {
     irq_changed_ = false;
     frc_ctrl_ = frc_reload_ = frc_value_ = 0;
     frc_sub_ = 0;
+    machine_frame_ = 0;
     egg_ = 0;
     dma_[0] = DmaChannel{};
     dma_[1] = DmaChannel{};
@@ -402,7 +403,18 @@ uint16_t Bus::read_host_word(uint32_t offset) {
     case 0x16:
         return frc_reload_;
     case 0x18: {
-        const uint16_t v = frc_value_;
+        // The free-running counter is an independent 16-bit CPU_CLK counter.
+        // It is derived from the machine time base rather than the timer's
+        // down-counter: software reads it as an entropy source (the RNG
+        // seed and per-call mixers), and it is read before the timer is
+        // programmed.  Reading it also releases the level-3 timer latch.
+        const uint64_t line = static_cast<uint64_t>(std::max(0, line_));
+        const uint64_t cycles = machine_frame_ *
+                                    static_cast<uint64_t>(PPU::TOTAL_LINES) *
+                                    static_cast<uint64_t>(CPU_CYCLES_PER_LINE) +
+                                line * static_cast<uint64_t>(CPU_CYCLES_PER_LINE) +
+                                static_cast<uint64_t>(std::max(0, line_cpu_cycles_));
+        const uint16_t v = static_cast<uint16_t>(cycles);
         frc_latch_ = false;
         update_irq();
         return v;

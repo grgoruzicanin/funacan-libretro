@@ -83,7 +83,7 @@ exact.
 | Host DMA | Both channels, fixed source, ascending/descending source and destination, 16-byte destination wrap, nested sprite DMA; one word per four-clock read plus four-clock write phase. Programmed pointers are retained for stepping, wrap tests and writeback, while each bus cycle drives the 68000 word address (A[23:1], both byte lanes), as in the MiSTer RTL |
 | Video DMA | Count+1 words, source/destination increments, fill mode, pointer writeback, VRAM or bus destinations; one four-clock unit per word |
 | Interrupts | level-held sources 3–7, IRQ mask bits 4/7, vblank NMI to the 6502, mailbox IRQ |
-| FRC | modes 0, 1, F and `$A300`, reload semantics, IRQ acknowledge by reading `$E90018` or IACK |
+| FRC | modes 0, 1, F and `$A300`, reload semantics, IRQ acknowledge by reading `$E90018` or IACK; `$E90018` readback is a free-running CPU-clock counter |
 
 ### Cartridge boards
 
@@ -590,6 +590,19 @@ frame-wrap change.
   [recorded intro](https://youtu.be/60zePVd6mRU) does not isolate the divider,
   reload, or IRQ/acknowledge edges. The mode-F and UM6619 CPU probes in
   `tools/diagnostics/` are tested in Funacan and await original hardware.
+- `$E90018` is modeled as an independent 16-bit free-running counter that
+  advances with the CPU clock and wraps modulo 65,536; it is derived from the
+  serialized frame and scanline phase. The FRC timer's down-counter remains
+  internal and still supplies the level-3 interrupt. The MiSTer RTL instead
+  exposes the timer's current down-counter, but that value is zero before the
+  timer is programmed and then repeats only over `0..reload`. *Magical Pool*
+  reads `$E90018` in its RNG seed and per-call mixer before and during timer
+  setup, and MAME substitutes the sound CPU's free-running cycle count for the
+  same register. The free-running readback gives software the entropy it
+  expects and makes the attract-mode CPU shots coherent; the exact hardware
+  register behavior has not been measured. Reading still releases the timer
+  latch, and the counter is deterministic across runs and save/load because it
+  is reconstructed from existing machine state.
 - The five-clock sampler slots are an approximation of the FPGA's sequential
   PICK/FETCH/ENV/MIX/STEP handshake. Stream IRQ and status visibility are now
   slot-timed and sample-RAM writes flush the affected elapsed voices, but

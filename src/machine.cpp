@@ -243,6 +243,7 @@ bool Machine::load_cart(const std::string& path, std::string* error,
 void Machine::reset() {
     bus_.reset();
     frame_count_ = 0;
+    bus_.set_machine_frame(0);
     last_cycles_run_ = 0;
     m68k_pulse_reset();
 }
@@ -344,6 +345,7 @@ void Machine::run_frame() {
 
     bus_.set_rendering(false);
     ++frame_count_;
+    bus_.set_machine_frame(frame_count_);
 }
 
 void Machine::serialize(StateIO& io) {
@@ -353,6 +355,7 @@ void Machine::serialize(StateIO& io) {
     io.array(cpu);
     bus_.serialize(io);
     io.pod(frame_count_);
+    bus_.set_machine_frame(frame_count_);
 
     if (io.loading && io.ok) {
         io.require(io.pos == io.size() && bus_.ppu().frame_complete(frame_count_) &&

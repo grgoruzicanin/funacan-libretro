@@ -88,8 +88,8 @@ uint16_t read_h_after(uint32_t source) {
     return b.read16(0xFC0210);
 }
 
-void test_timer_operand_deadline() {
-    auto read_frc = [](int clocks_until_tick) {
+void test_free_counter_operand_deadline() {
+    auto read_counter = [](int idle_clocks) {
         Machine machine;
         start_machine(machine, 0xFC0100, 0xFC0800);
         Bus& b = machine.bus();
@@ -98,16 +98,41 @@ void test_timer_operand_deadline() {
         put16(b, 0xFC0106, 0x4E72);
         put16(b, 0xFC0108, 0x2700);
         m68k_set_reg(M68K_REG_D0, 0xFFFF);
-        b.write16(0xE90016, 1);
-        b.write16(0xE90014, 0xA201);  // One decrement per 1024 clocks.
-        b.advance_cpu_cycles(1024 - clocks_until_tick);
+        b.advance_cpu_cycles(idle_clocks);
         machine.run_frame();
         return m68k_get_reg(nullptr, M68K_REG_D0) & 0xFFFF;
     };
-    // Both ticks fall during the MOVE, but on opposite sides of its
-    // operand transfer at clock 12.
-    CHECK(read_frc(10) == 0);
-    CHECK(read_frc(14) == 1);
+    // The free-running counter is sampled at the MOVE's operand transfer.
+    // Four clocks of extra idle time therefore move the sampled value by
+    // four, independent of the FRC timer's down-counter.
+    const uint16_t early = read_counter(1010);
+    const uint16_t late = read_counter(1014);
+    CHECK(static_cast<int>(late - early) == 4);
+}
+
+void test_free_counter_readback() {
+    Machine machine;
+    start_machine(machine, 0xFC0100, 0xFC0800);
+    Bus& b = machine.bus();
+    b.set_machine_frame(0);
+    b.begin_line(0);
+
+    // The free-running counter advances with machine clocks, independently
+    // of the FRC timer control/reload registers, and wraps modulo 65536.
+    CHECK(b.read16(0xE90018) == 0);
+    b.advance_cpu_cycles(5);
+    CHECK(b.read16(0xE90018) == 5);
+    b.write16(0xE90016, 0);
+    b.write16(0xE90014, 0xA201);   // Timer starts, free counter must not reset.
+    CHECK(b.read16(0xE90018) == 5);
+    b.advance_cpu_cycles(65531);
+    CHECK(b.read16(0xE90018) == 0);
+
+    // The timer's level-3 latch is still released by reading the register.
+    b.advance_cpu_cycles(1024);    // Reload 0, one 1024-clock timer tick.
+    CHECK(b.irq_level() == 3);
+    (void)b.read16(0xE90018);
+    CHECK(b.irq_level() == 0);
 }
 
 void test_beam_clock_phases() {
@@ -1259,7 +1284,8 @@ int main(int argc, char** argv) {
     CHECK(read_h_after(0x00FC0200) == 14);
     CHECK(read_h_after(0x00E80300) == 17);
     CHECK(read_h_after(0x00E80200) == 17);
-    test_timer_operand_deadline();
+    test_free_counter_operand_deadline();
+    test_free_counter_readback();
     test_beam_clock_phases();
     test_scanline_transactions();
     test_frame_boundary_cpu();
