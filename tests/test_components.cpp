@@ -828,38 +828,75 @@ static void test_6502_decimal_flags() {
 }
 
 
-// Undocumented ROZ size codes use the 32x32 map of the FPGA model and MAME.
-// The 1bpp boot logo also uses this fixed arrangement.  This test checks that
-// x=64 reads map column 8 rather than wrapping to column 0; the older 8x8
-// interpretation would show the same tile at both positions.
-static void test_ppu_roz_size0() {
-    PPU ppu;
-    ppu.reset();
-    ppu.write_palette(0, 0x0000);
-    ppu.write_palette(1, 0x001F);              // red
-    ppu.write_reg(0x04, 0x0104);               // H320, ROZ enabled
-    ppu.write_reg(0xC0, 0x0022);               // 4bpp, size code 0, wrap
-    ppu.write_reg(0xC1, 0x0000);
-    ppu.write_reg(0xC2, 0x0000);
-    ppu.write_reg(0xC3, 0x0000);
-    ppu.write_reg(0xC4, 0x0000);
-    ppu.write_reg(0xC5, 0x0000);
-    ppu.write_reg(0xC6, 0x0100);               // A = 1.0
-    ppu.write_reg(0xC7, 0x0000);
-    ppu.write_reg(0xC8, 0x0000);
-    ppu.write_reg(0xC9, 0x0100);               // D = 1.0
-    ppu.write_reg(0xCA, 0x0100);               // map at VRAM word $0100
-    ppu.write_reg(0xCB, 0x0000);               // tile bank 0
-    ppu.write_palette(2, 0x03E0);              // green
-    ppu.write_vram(0x0400, 0x0001);            // map entry 0 -> tile 1
-    ppu.write_vram(0x0410, 0x0002);            // map entry 8 -> tile 2
-    ppu.write_vram_byte(1 * 32, 0x10);         // tile 1, row 0, pixel 0 = 1
-    ppu.write_vram_byte(2 * 32, 0x20);         // tile 2, row 0, pixel 0 = 2
-    ppu.start_frame();
-    ppu.render_line(0);
-    const uint32_t* fb = ppu.framebuffer();
-    CHECK(fb[0] == 0xFFFF0000u);
-    CHECK(fb[64] == 0xFF00FF00u);              // column 8, not wrapped to 0
+static void test_ppu_roz_sizes() {
+    constexpr uint32_t black = 0xFF000000u, red = 0xFFFF0000u;
+    constexpr uint32_t green = 0xFF00FF00u, blue = 0xFF0000FFu;
+    struct Case { uint16_t mode; int bpp, pixels; bool bitmap; };
+    const Case cases[] = {
+        {0x0001, 2, 64, false},
+        {0x0002, 4, 64, false},
+        {0x0003, 8, 64, false},
+        {0x0203, 8, 128, false}, // code 2: 16x16 tiles
+        {0x0003, 8, 256, true},  // code 0 bitmap: 256-byte pitch
+    };
+    for (const auto& test : cases) {
+        PPU ppu;
+        ppu.write_reg(0x04, 0x0104); // H320, ROZ only
+        ppu.write_reg(0xC6, 0x0100); // A = 1; Y origin selects the row
+        ppu.write_palette(1, 0x001F);
+        ppu.write_palette(2, 0x03E0);
+        ppu.write_palette(3, 0x7C00);
+        if (test.bitmap) {
+            ppu.write_reg(0xF8, 0x0008);
+            ppu.write_reg(0xCB, 0x4000); // bitmap at byte $10000
+            ppu.write_vram_byte(0x10000, 1);
+            ppu.write_vram_byte(0x10040, 2); // wrong pitch, or premature X wrap
+            ppu.write_vram_byte(0x100FF, 2);
+            ppu.write_vram_byte(0x10100, 3); // start of row 1
+            ppu.write_vram_byte(0x1FF00, 2); // start of row 255
+        } else {
+            ppu.write_reg(0xCA, 0x0100); // map at byte $400
+            const int columns = test.pixels / 8;
+            const auto put_entry = [&](int index, int tile) {
+                ppu.write_vram(0x400 + 2 * index, tile);
+            };
+            put_entry(0, 1);
+            put_entry(columns - 1, 2);
+            put_entry(columns * (columns - 1), 2);
+            put_entry(columns, 3); // start of tile row 1
+            put_entry(32, 2);      // wrong 32-tile stride gives green, not blue
+            put_entry(columns * columns, 2); // wrong height with correct stride
+            put_entry(columns * 32, 2);      // wrong height with 32-tile stride
+            for (int tile = 1; tile <= 3; ++tile) {
+                const int bytes = test.bpp * 8;
+                const int packed = tile * (test.bpp == 2 ? 0x55 : test.bpp == 4 ? 0x11 : 1);
+                for (int i = 0; i < bytes; ++i)
+                    ppu.write_vram_byte(tile * bytes + i, packed);
+            }
+        }
+
+        const auto* fb = ppu.framebuffer();
+        const auto draw_row = [&](int y) {
+            ppu.write_reg(0xC5, static_cast<uint16_t>(y << 8));
+            ppu.write_reg(0xC4, y >> 8);
+            ppu.start_frame();
+            ppu.render_line(0);
+        };
+        for (bool wrap : {false, true}) {
+            ppu.write_reg(0xC0, test.mode | (wrap ? 0x20 : 0));
+            const int edge = test.pixels;
+            draw_row(0);
+            CHECK(fb[0] == red);
+            CHECK(fb[edge - 1] == green);
+            CHECK(fb[edge] == (wrap ? red : black));
+            draw_row(test.bitmap ? 1 : 8);
+            CHECK(fb[0] == blue);
+            draw_row(edge - 1);
+            CHECK(fb[0] == green);
+            draw_row(edge);
+            CHECK(fb[0] == (wrap ? red : black));
+        }
+    }
 }
 
 // Exercise the retained affine model, not an assertion about UM6618
@@ -1299,7 +1336,7 @@ int main() {
     test_ppu_palette_mixing();
     test_ppu_window_mixing();
     test_ppu_sprite_x_wrap();
-    test_ppu_roz_size0();
+    test_ppu_roz_sizes();
     test_ppu_roz_line_table_arithmetic();
     test_ppu_roz_independent_y_table();
     if (failures) {

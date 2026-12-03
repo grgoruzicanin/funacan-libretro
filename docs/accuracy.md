@@ -241,14 +241,15 @@ The PPU is a scanline renderer with the UM6618 register map:
   scroll, wrap, mosaic, per-tile palette and tie bit;
 - ROZ at `$F00180`: 1 bpp boot layout, 2/4/8 bpp map mode, linear 8-bit bitmap
   mode, 24-bit scroll origins, 8.8 affine coefficients, per-line A/X/Y tables,
-  mosaic. Undocumented tiled size codes, including zero, use the 32×32 map of
-  the FPGA model and MAME; the 1bpp boot layout also has a fixed 32×32
-  arrangement. No matched retail scene establishes the tiled size-code-zero
-  behavior. `$F00182` bit 15 enables the Y-table contribution in place of
-  accumulated D, independently of bit 14's A/X table path. This is inferred
-  from the Super Dragon Force menu, not a
-  physical register measurement. Affine line-table arithmetic wraps modulo
-  2³² in the model;
+  mosaic. Size code 0 selects 8×8 tiles (64×64 pixels) in 2/4/8 bpp tiled
+  mode. Rebel Star's ending supplies the 8 bpp ROM and rendering evidence;
+  applying the same size field at 2/4 bpp is an inference. The size-zero
+  bitmap pitch and 1 bpp boot arrangement stay 256 pixels wide, and other
+  undocumented sizes keep the 32×32 fallback. `$F00182` bit 15 enables
+  the Y-table contribution in place of accumulated D, independently of
+  bit 14's A/X table path. This is inferred from the Super Dragon Force
+  menu, not a physical register measurement. Affine line-table arithmetic
+  wraps modulo 2³² in the model;
   the ASIC's width is unconfirmed;
 - up to 128 sprite descriptors in the current model: horizontal pixel
   positions wrap at 512 before aperture clipping; signed vertical origin,
@@ -586,9 +587,13 @@ frame-wrap change.
   cannot resolve field order or timing. No PAL, multitap, light gun or
   expansion-port devices.
 - No analogue video/composite artefacts.
-- ROZ tiled size code 0 uses the 32×32 fallback of the FPGA model and MAME.
-  Moon Lake uses size codes 2 and 4 and cannot distinguish the fallback
-  from the proposed 8×8 behavior for code 0.
+- ROZ tiled size code 0 has not been measured on the UM6618. Rebel Star
+  programs `$F00180=$4003`, `$F001F0=$0002` and loads a 64-entry portrait
+  map from ROM `$171AA2` into VRAM at `$F52000`. It assembles correctly
+  with an eight-tile row stride. The 2/4 bpp decode has no confirmed retail
+  witness; [`roz_size0.s`](../tools/diagnostics/roz_size0.s) can distinguish
+  the decodes on an original console. The captured Moon Lake route uses
+  sizes 2 and 4 and cannot distinguish them.
 - The FRC mode-F period follows the MiSTer model of 9,040 CPU clocks per
   unit; MAME uses 8,192. *Gambling Lord* uses mode F, but its
   [recorded intro](https://youtu.be/60zePVd6mRU) does not isolate the divider,

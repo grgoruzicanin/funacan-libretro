@@ -69,8 +69,10 @@ isolated cleanup and parallel regeneration of missing Musashi opcode files.
 - 6502 decimal-mode `ADC`/`SBC` results, decimal cycle penalty and flags;
 - indexed page-cross timing, CMOS RMW/JMP timing, IRQ/NMI/BRK decimal
   clearing, WAI wake/return address and STP stopped state;
-- ROZ undocumented size-code fallback: column 8 is read at x=64 under the
-  retained 32×32 model (the 1bpp boot layout also uses that fixed arrangement);
+- ROZ row stride, clipping and X/Y wrap at 64 pixels for tiled code 0 at
+  each of 2/4/8 bpp. Controls keep code 2 at 16×16 tiles and bitmap code 0
+  at 256×256 pixels with a 256-byte pitch. These are model tests, not
+  ASIC measurements;
 - A 64-bit ROZ pixel oracle checks signed endpoints, wrapped table addresses
   and negative fractional coordinates in clipping and wrapping modes, before
   and after a mid-frame save/load that preserves the latched X origin;

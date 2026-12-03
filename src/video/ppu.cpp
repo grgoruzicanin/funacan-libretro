@@ -502,25 +502,6 @@ void PPU::render_roz(int line, LayerLine& out) {
     const uint16_t taby_base = regs_[0xCF];
     const uint16_t pixel_mode = regs_[0xF8];
 
-    int xs_log = 5, ys_log = 5;
-    switch ((mode >> 8) & 0xF) {
-    case 0x2: xs_log = 4; ys_log = 4; break;
-    case 0x4: xs_log = 5; ys_log = 5; break;
-    case 0x6: xs_log = 6; ys_log = 5; break;
-    case 0xA: xs_log = 7; ys_log = 5; break;
-    case 0xC: xs_log = 6; ys_log = 6; break;
-    default:
-        // Undocumented size codes, including zero on a tiled layer, fall
-        // back to the 32x32 map used by the FPGA model and MAME.  No retail
-        // scene in the available captures selects zero with a tiled mode,
-        // so there is no hardware evidence for a different default.
-        xs_log = 5;
-        ys_log = 5;
-        break;
-    }
-    const int x_limit = 1 << (xs_log + 3);
-    const int y_limit = 1 << (ys_log + 3);
-
     int region;
     switch (mode & 3) {
     case 0: region = 4; break;   // 1bpp boot-logo tile layout
@@ -530,6 +511,24 @@ void PPU::render_roz(int line, LayerLine& out) {
     }
 
     const bool bitmap = (region == 0) && (((pixel_mode >> 3) & 3) == 1);
+    int xs_log = 5, ys_log = 5;
+    switch ((mode >> 8) & 0xF) {
+    case 0x0:
+        // Rebel Star's ending uses a 64-entry 8bpp map. Infer the same
+        // geometry at 2/4bpp; bitmap and the boot logo keep 256x256.
+        if (!bitmap && region != 4)
+            xs_log = ys_log = 3;
+        break;
+    case 0x2: xs_log = 4; ys_log = 4; break;
+    case 0x4: xs_log = 5; ys_log = 5; break;
+    case 0x6: xs_log = 6; ys_log = 5; break;
+    case 0xA: xs_log = 7; ys_log = 5; break;
+    case 0xC: xs_log = 6; ys_log = 6; break;
+    default: break; // Other undocumented codes keep the 32x32 fallback.
+    }
+    const int x_limit = 1 << (xs_log + 3);
+    const int y_limit = 1 << (ys_log + 3);
+
     const bool use_lines = (tile_mode & 0x4000) != 0;
     const bool use_y_lines = (tile_mode & 0x8000) != 0;
     const bool x_per_line = (tile_mode & 0x0100) || bitmap || ((mode & 3) == 0);
